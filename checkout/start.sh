@@ -11,11 +11,10 @@ source "${LOOP_ROOT}/scripts/checkout/_lib.sh"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-if [[ -x .venv/bin/python ]]; then
-  # shellcheck disable=SC1091
-  source .venv/bin/activate
-elif ! python3 -c "import schwerpunkt" 2>/dev/null; then
-  python3 -m pip install -q -e ".[dev]"
+VENV_PY="${ROOT}/.venv/bin/python"
+if [[ ! -x "$VENV_PY" ]]; then
+  python3 -m venv .venv
+  .venv/bin/pip install -q -e '.[dev]'
 fi
 
 mkdir -p "${CHECKOUT_ARTIFACTS}/data"
@@ -26,7 +25,7 @@ export SCHWERKPUNKT_PORT="${PORT}"
 export SCHWERKPUNKT_DATA_DIR="${CHECKOUT_ARTIFACTS}/data"
 
 : >"${CHECKOUT_ARTIFACTS}/pids.txt"
-setsid python3 -m uvicorn schwerpunkt.api.app:app \
+setsid "$VENV_PY" -m uvicorn schwerpunkt.api.app:app \
   --host 127.0.0.1 \
   --port "${PORT}" \
   --log-level warning \
